@@ -89,11 +89,11 @@ fn cell_pixels(ctx: &Context, font_id: &FontId, c: char) -> Vec<u8> {
         return Vec::new();
     };
     let atlas = ctx.fonts(|fonts| fonts.image());
-    let width = atlas.size[0];
+    let width = atlas.width();
     let mut pixels = Vec::new();
     for y in y0..=y1 {
         for x in x0..=x1 {
-            pixels.push(atlas.pixels[y * width + x].a());
+            pixels.push(atlas.pixels()[y * width + x].a());
         }
     }
     pixels

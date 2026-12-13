@@ -646,8 +646,8 @@ impl FontTex {
     fn grab(ctx: &egui::Context) -> Self {
         let img = ctx.fonts(|f| f.image());
         Self {
-            size: img.size,
-            px: img.pixels,
+            size: img.resolution(),
+            px: img.pixels().to_vec(),
         }
     }
 
