@@ -749,15 +749,25 @@ impl eframe::App for App {
     /// clock ([`crate::runtime`], which keeps running through the break), they arrive with their
     /// times and the plot stays continuous — only the painting waits for the window.
     ///
+    /// The pass runs because a repaint was asked for, and `eframe` lets a window that asks for
+    /// nothing sleep: the request at the end of this function is what keeps a minimised window
+    /// measuring for as long as it stays away.
+    ///
     /// On a visible window this runs too, right before [`eframe::App::ui`] and so right before the
     /// `tick` of [`Self::frame_ui`]: the step happens twice per painted frame, and that is
     /// harmless by design, because a second call for the same moment arms nothing new — every
     /// target's next probe is already scheduled for the future ([`Self::next_probe_secs`]) and
     /// the results queue has been drained empty. `a_second_step_at_the_same_moment_arms_nothing`
     /// in `tests/minimised.rs` keeps that property true.
-    fn logic(&mut self, _ctx: &egui::Context, _frame: &mut eframe::Frame) {
+    fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         let now = self.engine.elapsed_secs();
         self.tick(now);
+        // `eframe` runs this pass only because a repaint was asked for, and a pass that asks
+        // for nothing puts the window to sleep (its own comment in `check_redraw_requests`
+        // says so): the measurement would stop with it. Ask for the next pass right away —
+        // the same 100 ms interval `frame_ui` uses for painted frames, and the one `eframe`
+        // applies to windows nobody looks at.
+        ctx.request_repaint_after(std::time::Duration::from_millis(100));
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
