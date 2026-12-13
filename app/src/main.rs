@@ -329,7 +329,12 @@ fn main() -> eframe::Result<()> {
                     Some(secs) => Ok(Box::new(system_ping::screenshot::SelfTest::new(
                         a, cc, secs, limit,
                     ))),
-                    None => Ok(Box::new(a)),
+                    // A plain window begins measuring on its own: the same "Start all"
+                    // state the button puts it in, already active on the first frame.
+                    None => {
+                        a.start();
+                        Ok(Box::new(a))
+                    }
                 }
             }),
         ),

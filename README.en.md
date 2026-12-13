@@ -301,9 +301,9 @@ has at all — ✕ ✓ ✗ ⌂ — are out of the strings and replaced by × ✔
 every non-ascii character of the strings in `src` and compares its glyph with the `.notdef` picture:
 a character without a glyph shows up in the test, not in the window.
 
-The window does **not** start measuring on its own — only “▶ Start all” (or the single button per
-target) fills the charts. `--collect` does it automatically and is the way to check the measurement
-without looking at the screen:
+The window starts measuring **on its own** — “▶ Start all” is already active from the first
+frame; “■ Stop all” (or the single button per target, or the space bar) holds it.
+`--collect` is the way to check the measurement without looking at the screen:
 
 ```
 $ app\target\release\system-ping.exe --collect 10

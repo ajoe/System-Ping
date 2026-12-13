@@ -308,9 +308,9 @@ heraus und durch × ✔ ✖ 📁 ersetzt. `app/tests/fonts.rs` liest jeden Nicht
 Strings in `src` und vergleicht seine Glyphe mit der `.notdef`-Glyphe: ein Zeichen ohne Glyphe fällt
 im Test auf und nicht erst im Fenster.
 
-Das Fenster startet **nicht** von selbst mit dem Messen — erst „▶ Alle starten“ (oder der
-einzelne Knopf pro Ziel) füllt die Diagramme. `--collect` macht das automatisch und ist der
-Weg, die Messung ohne Blick auf den Bildschirm zu prüfen:
+Das Fenster startet **von selbst** mit dem Messen — „▶ Alle starten“ ist ab dem ersten
+Frame aktiv; „■ Alle stoppen“ (der einzelne Knopf pro Ziel oder die Leertaste) hält an.
+`--collect` ist der Weg, die Messung ohne Blick auf den Bildschirm zu prüfen:
 
 ```
 $ app\target\release\system-ping.exe --collect 10
