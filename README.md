@@ -27,7 +27,7 @@ Tag: `v0.9.1` ergibt die Dateien unten (`.github/workflows/release.yml`).
 | `system-ping-<version>-linux-x64.tar.gz` | die Programmdatei für die Befehlszeile (x86_64) |
 | `System-Ping-<version>-windows-x64.exe` | Windows-Installer für den aktuellen Benutzer (kein UAC): `%LOCALAPPDATA%\Programs\System-Ping` mit PATH-Eintrag und Startmenü-Knüpfung; der Uninstall behält die Zustandsdateien |
 | `system-ping_<version>-1_amd64.deb` | Debian-/Ubuntu-Paket mit `.desktop`-Eintrag und Symbol |
-| `system-ping-<version>.x86_64.rpm` | RPM-Paket (Fedora, RHEL, openSUSE) mit `.desktop`-Eintrag und Symbol |
+| `system-ping-<version>-1.x86_64.rpm` | RPM-Paket (Fedora, RHEL, openSUSE) mit `.desktop`-Eintrag und Symbol |
 | `System-Ping-<version>-macos-arm64.dmg` | macOS-Disc-Image mit `System-Ping.app` |
 | `SHA256SUMS.txt` | Prüfsummen aller Dateien |
 

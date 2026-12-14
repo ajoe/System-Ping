@@ -27,7 +27,7 @@ file for one system cannot be produced on another — for every tag: `v0.9.1` gi
 | `system-ping-<version>-linux-x64.tar.gz` | the program file for the command line (x86_64) |
 | `System-Ping-<version>-windows-x64.exe` | Windows installer for the current user (no UAC): `%LOCALAPPDATA%\Programs\System-Ping` with a PATH entry and a Start menu shortcut; uninstall keeps the state files |
 | `system-ping_<version>-1_amd64.deb` | Debian/Ubuntu package with a `.desktop` entry and icon |
-| `system-ping-<version>.x86_64.rpm` | RPM package (Fedora, RHEL, openSUSE) with a `.desktop` entry and icon |
+| `system-ping-<version>-1.x86_64.rpm` | RPM package (Fedora, RHEL, openSUSE) with a `.desktop` entry and icon |
 | `System-Ping-<version>-macos-arm64.dmg` | macOS disc image with `System-Ping.app` |
 | `SHA256SUMS.txt` | checksums of every file |
 
