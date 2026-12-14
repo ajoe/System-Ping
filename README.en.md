@@ -308,12 +308,6 @@ The file `system-ping-state.json` (options, history, window place, language) is 
 part and written atomically; where the state folder sits per system and what the CSV export
 writes is in the [development docs](docs/DEVELOPMENT.en.md#state-and-files).
 
-## What is still missing
-
-Three fields are stored in the state file but deliberately have no button because nothing is behind
-them: sound on outage/recovery, tray icon, start minimised. The values are kept in case one of the
-features arrives later.
-
 ## Pictures
 
 `app/shots/` holds one current screen per language (German dark, English light), produced with

@@ -321,12 +321,6 @@ Die Datei `system-ping-state.json` (Optionen, Verlauf, Fensterlage, Sprache) wir
 gelesen und atomar geschrieben; wo der Zustandsordner pro System liegt und was der CSV-Export
 schreibt, steht in der [Entwicklungs-Doku](docs/DEVELOPMENT.md#zustand-und-dateien).
 
-## Was noch fehlt
-
-Drei Felder sind in der Zustandsdatei gespeichert, aber bewusst ohne Knopf, weil dahinter nichts
-steht: Ton bei Ausfall/Wiederherstellung, Symbol im Infobereich, minimiert starten. Die Werte bleiben
-erhalten, falls eine der Funktionen später kommt.
-
 ## Bilder
 
 `app/shots/` hält je einen aktuellen Bildschirm pro Sprache (Deutsch dunkel, Englisch hell),
