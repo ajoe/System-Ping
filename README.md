@@ -23,10 +23,6 @@ Tag: `v0.9.1` ergibt die Dateien unten (`.github/workflows/release.yml`).
 
 | Datei | |
 | --- | --- |
-| `System-Ping-<version>-macos-arm64.zip` | `System-Ping.app` für Apple Silicon: Doppelklick, ohne Terminal-Fenster |
-| `system-ping-<version>-macos-arm64.tar.gz` | dieselbe Programmdatei ohne Bundle, für die Befehlszeile (`--help`) |
-| `System-Ping-<version>-windows-x64.zip` | `System-Ping.exe` (Datei-Symbol und Version stecken in der Datei) und `icon.ico` |
-| `system-ping-<version>-linux-x64.tar.gz` | die Programmdatei für die Befehlszeile (x86_64) |
 | `System-Ping-<version>-windows-x64.exe` | Windows-Installer für den aktuellen Benutzer (kein UAC): `%LOCALAPPDATA%\Programs\System-Ping` mit PATH-Eintrag und Startmenü-Knüpfung; der Uninstall behält die Zustandsdateien |
 | `system-ping_<version>-1_amd64.deb` | Debian-/Ubuntu-Paket mit `.desktop`-Eintrag und Symbol |
 | `system-ping-<version>-1.x86_64.rpm` | RPM-Paket (Fedora, RHEL, openSUSE) mit `.desktop`-Eintrag und Symbol |

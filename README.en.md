@@ -23,10 +23,6 @@ file for one system cannot be produced on another — for every tag: `v0.9.1` gi
 
 | File | |
 | --- | --- |
-| `System-Ping-<version>-macos-arm64.zip` | `System-Ping.app` for Apple Silicon: double click, no terminal window |
-| `system-ping-<version>-macos-arm64.tar.gz` | the same program file without a bundle, for the command line (`--help`) |
-| `System-Ping-<version>-windows-x64.zip` | `System-Ping.exe` (file icon and version info inside the file) and `icon.ico` |
-| `system-ping-<version>-linux-x64.tar.gz` | the program file for the command line (x86_64) |
 | `System-Ping-<version>-windows-x64.exe` | Windows installer for the current user (no UAC): `%LOCALAPPDATA%\Programs\System-Ping` with a PATH entry and a Start menu shortcut; uninstall keeps the state files |
 | `system-ping_<version>-1_amd64.deb` | Debian/Ubuntu package with a `.desktop` entry and icon |
 | `system-ping-<version>-1.x86_64.rpm` | RPM package (Fedora, RHEL, openSUSE) with a `.desktop` entry and icon |
