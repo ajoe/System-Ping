@@ -468,6 +468,40 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    /// "Start minimised" has to survive a save/load pair, and a file that never heard of the
+    /// field must read it as off rather than fail: a launch setting that cannot be recovered
+    /// would silently change how the app opens.
+    #[test]
+    fn remembers_start_minimised() {
+        let dir = std::env::temp_dir().join(format!("system-ping-min-{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&dir);
+
+        // The built-in default is off — the window has always begun visible.
+        assert!(!AppOptions::default().minimised_to_tray);
+
+        let mut opts = AppOptions::default();
+        opts.minimised_to_tray = true;
+        save_to(&dir, &opts, &[]).unwrap();
+        let (back, _) = load_from(&dir);
+        assert!(
+            back.minimised_to_tray,
+            "the setting has to come back from the file"
+        );
+
+        // A block that does not mention the field — written by hand or by an older version —
+        // reads as off while everything it does say is kept.
+        std::fs::write(
+            state_path_in(&dir),
+            r#"{"version":2,"options":{"interval_secs":2.5},"history":[]}"#,
+        )
+        .unwrap();
+        let (opts, _) = load_from(&dir);
+        assert!(!opts.minimised_to_tray);
+        assert_eq!(opts.interval_secs, 2.5);
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     /// One unreadable part of the file may cost that part and nothing else. The case that prompted
     /// this is small and easy to hit: an options block that does not spell out every setting — written
     /// by hand, or left with one setting by a newer app that has since renamed the others. Read as one

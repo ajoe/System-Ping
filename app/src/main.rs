@@ -221,6 +221,9 @@ fn main() -> eframe::Result<()> {
 
     // Load saved settings before the window exists — including where the window sat last time.
     let (options, saved, window) = store::load_with_window(&store::state_dir());
+    // "Start minimised" is read out before the options go into the window's creator. Shot and
+    // collect runs ignore it: those exist to be watched, and a picture nobody sees helps nobody.
+    let start_minimised = options.minimised_to_tray;
 
     // `--export-csv <file>` writes the recorded samples and quits: it must never open a
     // window, because a hidden eframe window is only closed by an event loop that keeps
@@ -333,6 +336,14 @@ fn main() -> eframe::Result<()> {
                     // state the button puts it in, already active on the first frame.
                     None => {
                         a.start();
+                        if start_minimised {
+                            // There is no builder flag for "already minimised", so the command
+                            // waits in the egui context and the event loop applies it on the
+                            // first frame — one brief flicker at most, and nothing to keep track
+                            // of. The window then sits in the taskbar while measuring on.
+                            cc.egui_ctx
+                                .send_viewport_cmd(eframe::egui::ViewportCommand::Minimized(true));
+                        }
                         Ok(Box::new(a))
                     }
                 }

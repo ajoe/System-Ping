@@ -152,6 +152,9 @@ pub struct AppOptions {
     pub sound_alerts: bool,
     pub system_tray_icon: bool,
     pub autostart: bool,
+    /// The window begins its life minimised. The name still says "to tray" because a tray icon
+    /// is planned behind it; until one exists this only puts the window in the taskbar at
+    /// launch. Missing in old files -> off, which is how it has always been.
     pub minimised_to_tray: bool,
     /// "system", "light" or "dark". Missing in old files -> "system".
     #[serde(default = "default_theme")]

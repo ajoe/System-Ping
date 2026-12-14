@@ -352,6 +352,12 @@ macro_rules! texts {
     (en autostart_blocked) => { "Autostart not possible" };
     (de autostart_unsupported) => { "Autostart wird von diesem System nicht unterstützt" };
     (en autostart_unsupported) => { "This system does not support autostart" };
+    (de minimised_checkbox) => { "Minimiert starten" };
+    (en minimised_checkbox) => { "Start minimised" };
+    (de tip_minimised) => { "Die App beginnt minimiert in der Taskleiste und misst sofort im \
+                            Hintergrund weiter. Wirkt ab dem nächsten Start." };
+    (en tip_minimised) => { "The app begins minimised in the taskbar and keeps measuring in the \
+                            background right away. Takes effect at the next start." };
     (de export_csv) => { "CSV exportieren …" };
     (en export_csv) => { "Export CSV …" };
     (de tip_export_default) => { "Schreibt in den Ordner der gespeicherten Einstellungen" };
@@ -689,6 +695,8 @@ impl Lang {
         autostart_checkbox,
         autostart_blocked,
         autostart_unsupported,
+        minimised_checkbox,
+        tip_minimised,
         export_csv,
         tip_export_default,
         save_as,

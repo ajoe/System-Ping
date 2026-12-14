@@ -3346,9 +3346,9 @@ fn settings(ui: &mut Ui, app: &mut App) {
             ui.group(|ui| {
                 ui.label(RichText::new(lang.start_group()).strong());
                 ui.add_space(4.0);
-                // A3: sound, tray icon and starting minimised were shown as buttons although the program
-                // does none of those things. The fields stay in the file for whoever implements them; a
-                // button that does nothing is worse than no button.
+                // A3: sound and the tray icon are still unimplemented — a button that does nothing
+                // is worse than no button, so their fields stay in the file until something reads
+                // them. Starting minimised works now and gets its own box below.
                 ui.horizontal(|ui| {
                     let supported = crate::platform::autostart::is_supported();
                     let on = app.autostart_state() == Some(true);
@@ -3370,6 +3370,18 @@ fn settings(ui: &mut Ui, app: &mut App) {
                         ui.label(RichText::new(lang.autostart_unsupported()));
                     }
                 });
+                // A launch setting: ticking it saves the value, and the next start begins in the
+                // taskbar. Nothing to apply while the window is running.
+                if ui
+                    .checkbox(
+                        &mut app.options.minimised_to_tray,
+                        lang.minimised_checkbox(),
+                    )
+                    .on_hover_text(lang.tip_minimised())
+                    .changed()
+                {
+                    dirty = true;
+                }
             });
 
             ui.add_space(8.0);
