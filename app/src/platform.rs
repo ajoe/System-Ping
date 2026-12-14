@@ -16,3 +16,4 @@ pub mod gateway;
 pub mod probe;
 pub mod sound;
 pub mod statedir;
+pub mod tray;

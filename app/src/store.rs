@@ -540,6 +540,43 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    /// "Icon in the tray" has to survive a save/load pair, and a file that never heard of the
+    /// field must read it as on rather than fail: the icon is the visible half of the
+    /// startup group, and dropping it on read would quietly take the icon away from every
+    /// person who upgrades.
+    #[test]
+    fn remembers_system_tray_icon() {
+        let dir = std::env::temp_dir().join(format!("system-ping-tray-{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&dir);
+
+        // The built-in default is on: the icon is what the field was always waiting for.
+        assert!(AppOptions::default().system_tray_icon);
+
+        let opts = AppOptions {
+            system_tray_icon: false,
+            ..Default::default()
+        };
+        save_to(&dir, &opts, &[]).unwrap();
+        let (back, _) = load_from(&dir);
+        assert!(
+            !back.system_tray_icon,
+            "the setting has to come back from the file"
+        );
+
+        // A block that does not mention the field — written by hand or by an older version —
+        // reads as on while everything it does say is kept.
+        std::fs::write(
+            state_path_in(&dir),
+            r#"{"version":2,"options":{"interval_secs":2.5},"history":[]}"#,
+        )
+        .unwrap();
+        let (opts, _) = load_from(&dir);
+        assert!(opts.system_tray_icon);
+        assert_eq!(opts.interval_secs, 2.5);
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     /// One unreadable part of the file may cost that part and nothing else. The case that prompted
     /// this is small and easy to hit: an options block that does not spell out every setting — written
     /// by hand, or left with one setting by a newer app that has since renamed the others. Read as one

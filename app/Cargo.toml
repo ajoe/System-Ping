@@ -86,14 +86,19 @@ chrono = { version = "0.4", default-features = false, features = ["clock", "std"
 rfd = { version = "0.18.0", default-features = false, features = ["xdg-portal"] }
 
 [target.'cfg(windows)'.dependencies]
-# Der Pieston für Alarme: windows-sys macht kernel32s `Beep()` frei — kein Audio-Crate
-# nötig. Die Features schalten die Module frei, in denen `Beep` deklariert ist
-# (Win32::System::Diagnostics::Debug). Über windows-link ist die Funktion eine normale
-# `extern "system"`-Fn und wird ohne `unsafe` aufgerufen.
+# Der Pieston für Alarme und den Tray: windows-sys schaltet die Win32-Module frei, in
+# denen `Beep()` (kernel32) und `Shell_NotifyIconW` / die Fenster-Funktionen (user32,
+# shell32) deklariert sind — kein Tray-Crate nötig. Die mitgelieferten `windows_link`-
+# Funktionen sind `extern "system"` und werden in einem `unsafe`-Block aufgerufen.
 windows-sys = { version = "0.61", features = [
     "Win32_System",
     "Win32_System_Diagnostics",
     "Win32_System_Diagnostics_Debug",
+    "Win32_System_LibraryLoader",
+    "Win32_Foundation",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_Graphics_Gdi",
 ] }
 
 [target.'cfg(windows)'.build-dependencies]

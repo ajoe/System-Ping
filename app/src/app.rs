@@ -153,11 +153,17 @@ pub struct AppOptions {
     /// on Windows and nothing elsewhere, where the switch is offered disabled and says
     /// why. Missing in old files -> off, which is how it has always been.
     pub sound_alerts: bool,
+    /// An icon in the notification area: left click shows the window, right click
+    /// offers "show" and "quit". Windows only — everywhere else the switch stays
+    /// off and the settings screen says why. Missing in old files -> on, since it
+    /// has only just arrived and nobody has ever had the chance to turn it off.
     pub system_tray_icon: bool,
     pub autostart: bool,
-    /// The window begins its life minimised. The name still says "to tray" because a tray icon
-    /// is planned behind it; until one exists this only puts the window in the taskbar at
-    /// launch. Missing in old files -> off, which is how it has always been.
+    /// The window begins its life minimised. The name still says "to tray" because the tray
+    /// icon — [`crate::platform::tray`] — is the reason it exists: when one is running, the
+    /// window is not gone, only out of sight, and the icon brings it back. With the icon
+    /// off, this still only puts the window in the taskbar at launch. Missing in old
+    /// files -> off, which is how it has always been.
     pub minimised_to_tray: bool,
     /// "system", "light" or "dark". Missing in old files -> "system".
     #[serde(default = "default_theme")]
@@ -626,6 +632,11 @@ pub struct App {
     /// Registry answer for the autostart entry, written by a background thread. Read through
     /// `autostart_state()`, which turns "not yet looked up" into `None`.
     autostart_state: Arc<AtomicUsize>,
+    /// The tray icon's handle, while one is running. Left-click and menu actions arrive as
+    /// atomics that [`Self::logic`] polls each frame; the handle itself is only kept so the
+    /// tray can be torn down again at exit. `None` where the switch is off, the system has no
+    /// tray mechanism, or the icon could not be added.
+    tray: Option<crate::platform::tray::TrayHandle>,
 
     /// Session clock of the last write to the state file — the autosave in [`Self::tick`] as well
     /// as every explicit save. Drives "saved N s ago" in the status bar, which is what tells the
@@ -773,6 +784,21 @@ impl eframe::App for App {
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         let now = self.engine.elapsed_secs();
         self.tick(now);
+        // The tray thread only ever writes atomics; this is where they become window
+        // commands. A click that arrives while the window is minimised still lands here:
+        // `eframe` keeps repainting a window that asks for it, and that is what the
+        // request below does.
+        if let Some(tray) = &self.tray {
+            let (restore, quit) = tray.take_actions();
+            if quit {
+                // "Quit" from the tray menu: close the window, which makes `eframe` call
+                // `on_exit`, which tears the tray down.
+                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+            } else if restore {
+                // Left click, or the menu's "show window": bring the window back.
+                ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
+            }
+        }
         // `eframe` runs this pass only because a repaint was asked for, and a pass that asks
         // for nothing puts the window to sleep (its own comment in `check_redraw_requests`
         // says so): the measurement would stop with it. Ask for the next pass right away —
@@ -796,6 +822,12 @@ impl eframe::App for App {
         // The last write of the run also carries the window's place, so the next start can put
         // it back where it was.
         self.save_now();
+        // The tray goes too, now that the window is on its way out: stop flag first, one
+        // posted message to end its loop, then the join. A tray that never came up has
+        // nothing to tear down.
+        if let Some(tray) = self.tray.take() {
+            tray.shutdown();
+        }
     }
 }
 
@@ -1035,6 +1067,9 @@ impl App {
             // An empty channel to start with; `open_export_dialog` swaps in the real receiver.
             export_dialog: std::rc::Rc::new(std::sync::mpsc::channel().1),
             autostart_state: Arc::new(AtomicUsize::new(usize::MAX)),
+            // The tray never starts here: `main` spawns it after this constructor returns and
+            // hands the handle over through `set_tray`.
+            tray: None,
             last_save_secs: -1.0,
             status_msg: Lang::default().msg_ready().to_string(),
             status_note: None,
@@ -2075,6 +2110,15 @@ impl App {
             usize::MAX => None,
             v => Some(v == 1),
         }
+    }
+
+    /// Hand the tray handle over, once, at startup. `main` spawns the tray after this
+    /// constructor returns — the icon's thread belongs to the process, not to the app —
+    /// and then gives the handle here so [`Self::logic`] can poll it and [`Self::on_exit`]
+    /// can tear it down. A second call replaces the handle, which the old one's teardown
+    /// would then miss; nothing in the app does that.
+    pub fn set_tray(&mut self, tray: Option<crate::platform::tray::TrayHandle>) {
+        self.tray = tray;
     }
 
     /// Set the chart window from a control that lives outside the options form (the wheel zoom in

@@ -362,6 +362,20 @@ macro_rules! texts {
     (en sound_checkbox) => { "Beep on outage and recovery" };
     (de sound_unsupported) => { "Ton wird von diesem System nicht unterstützt" };
     (en sound_unsupported) => { "This system does not support sound alerts" };
+    (de tray_checkbox) => { "Symbol im Tray" };
+    (en tray_checkbox) => { "Icon in the tray" };
+    (de tip_tray) => { "Ein Icon in der Taskleiste: Klick zeigt das Fenster, Rechtsklick ein \
+                       Menü mit „Fenster anzeigen“ und „Beenden“. Wirkt ab dem nächsten Start." };
+    (en tip_tray) => { "An icon in the taskbar: clicking shows the window, right-clicking opens \
+                       a menu with \"Show window\" and \"Quit\". Takes effect at the next start." };
+    (de tray_unsupported) => { "Der Tray wird von diesem System nicht unterstützt" };
+    (en tray_unsupported) => { "This system does not support a tray icon" };
+    (de tray_tip) => { "System-Ping läuft" };
+    (en tray_tip) => { "System-Ping is running" };
+    (de tray_menu_restore) => { "Fenster anzeigen" };
+    (en tray_menu_restore) => { "Show window" };
+    (de tray_menu_quit) => { "Beenden" };
+    (en tray_menu_quit) => { "Quit" };
     (de export_csv) => { "CSV exportieren …" };
     (en export_csv) => { "Export CSV …" };
     (de tip_export_default) => { "Schreibt in den Ordner der gespeicherten Einstellungen" };
@@ -703,6 +717,12 @@ impl Lang {
         tip_minimised,
         sound_checkbox,
         sound_unsupported,
+        tray_checkbox,
+        tip_tray,
+        tray_unsupported,
+        tray_tip,
+        tray_menu_restore,
+        tray_menu_quit,
         export_csv,
         tip_export_default,
         save_as,

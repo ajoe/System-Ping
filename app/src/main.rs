@@ -224,6 +224,9 @@ fn main() -> eframe::Result<()> {
     // "Start minimised" is read out before the options go into the window's creator. Shot and
     // collect runs ignore it: those exist to be watched, and a picture nobody sees helps nobody.
     let start_minimised = options.minimised_to_tray;
+    // The tray icon is read out the same way: it is an option the settings screen flips, and it
+    // only ever spawns in the plain-window run below — shot and collect have no place for an icon.
+    let tray_on = options.system_tray_icon;
 
     // `--export-csv <file>` writes the recorded samples and quits: it must never open a
     // window, because a hidden eframe window is only closed by an event loop that keeps
@@ -343,6 +346,18 @@ fn main() -> eframe::Result<()> {
                             // of. The window then sits in the taskbar while measuring on.
                             cc.egui_ctx
                                 .send_viewport_cmd(eframe::egui::ViewportCommand::Minimized(true));
+                        }
+                        // The tray icon spawns here, once, only in the plain-window run: the
+                        // option has to be on, and the system has to have somewhere to put an
+                        // icon. The three strings are built from this run's language and handed
+                        // to the tray thread; nothing in the app keeps them afterwards.
+                        if tray_on && system_ping::platform::tray::is_supported() {
+                            let handle = system_ping::platform::tray::spawn(
+                                lang.tray_tip(),
+                                lang.tray_menu_restore(),
+                                lang.tray_menu_quit(),
+                            );
+                            a.set_tray(handle);
                         }
                         Ok(Box::new(a))
                     }

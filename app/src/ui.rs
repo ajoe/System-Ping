@@ -3346,9 +3346,9 @@ fn settings(ui: &mut Ui, app: &mut App) {
             ui.group(|ui| {
                 ui.label(RichText::new(lang.start_group()).strong());
                 ui.add_space(4.0);
-                // A3: the tray icon is still unimplemented — a box that does nothing is worse
-                // than no box, so its field stays in the file until something reads it. Starting
-                // minimised and sound work now and get their own boxes below.
+                // Each box below saves its value and the next start reads it; the tray is one
+                // of them, and the icon only ever spawns at launch. Autostart is the one that
+                // also applies while the app runs.
                 ui.horizontal(|ui| {
                     let supported = crate::platform::autostart::is_supported();
                     let on = app.autostart_state() == Some(true);
@@ -3396,6 +3396,22 @@ fn settings(ui: &mut Ui, app: &mut App) {
                 });
                 if !supported {
                     ui.label(RichText::new(lang.sound_unsupported()));
+                }
+                // The tray icon only spawns at launch, like the two boxes above: ticking it
+                // now takes effect on the next start. Where the system has no tray mechanism
+                // we can write into, the box sits untickable with the reason beside it.
+                let supported = crate::platform::tray::is_supported();
+                ui.add_enabled_ui(supported, |ui| {
+                    if ui
+                        .checkbox(&mut app.options.system_tray_icon, lang.tray_checkbox())
+                        .on_hover_text(lang.tip_tray())
+                        .changed()
+                    {
+                        dirty = true;
+                    }
+                });
+                if !supported {
+                    ui.label(RichText::new(lang.tray_unsupported()));
                 }
             });
 
