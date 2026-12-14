@@ -479,8 +479,10 @@ mod tests {
         // The built-in default is off — the window has always begun visible.
         assert!(!AppOptions::default().minimised_to_tray);
 
-        let mut opts = AppOptions::default();
-        opts.minimised_to_tray = true;
+        let opts = AppOptions {
+            minimised_to_tray: true,
+            ..Default::default()
+        };
         save_to(&dir, &opts, &[]).unwrap();
         let (back, _) = load_from(&dir);
         assert!(
@@ -497,6 +499,42 @@ mod tests {
         .unwrap();
         let (opts, _) = load_from(&dir);
         assert!(!opts.minimised_to_tray);
+        assert_eq!(opts.interval_secs, 2.5);
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// "Sound alerts" has to survive a save/load pair, and a file that never heard of the
+    /// field must read it as off rather than fail: the beep is a preference the person
+    /// switched on, and losing it on read would silently mute alerts that were asked for.
+    #[test]
+    fn remembers_sound_alerts() {
+        let dir = std::env::temp_dir().join(format!("system-ping-snd-{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&dir);
+
+        // The built-in default is off — the app has always been silent until asked.
+        assert!(!AppOptions::default().sound_alerts);
+
+        let opts = AppOptions {
+            sound_alerts: true,
+            ..Default::default()
+        };
+        save_to(&dir, &opts, &[]).unwrap();
+        let (back, _) = load_from(&dir);
+        assert!(
+            back.sound_alerts,
+            "the setting has to come back from the file"
+        );
+
+        // A block that does not mention the field — written by hand or by an older version —
+        // reads as off while everything it does say is kept.
+        std::fs::write(
+            state_path_in(&dir),
+            r#"{"version":2,"options":{"interval_secs":2.5},"history":[]}"#,
+        )
+        .unwrap();
+        let (opts, _) = load_from(&dir);
+        assert!(!opts.sound_alerts);
         assert_eq!(opts.interval_secs, 2.5);
 
         let _ = std::fs::remove_dir_all(&dir);

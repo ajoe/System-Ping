@@ -3346,9 +3346,9 @@ fn settings(ui: &mut Ui, app: &mut App) {
             ui.group(|ui| {
                 ui.label(RichText::new(lang.start_group()).strong());
                 ui.add_space(4.0);
-                // A3: sound and the tray icon are still unimplemented — a button that does nothing
-                // is worse than no button, so their fields stay in the file until something reads
-                // them. Starting minimised works now and gets its own box below.
+                // A3: the tray icon is still unimplemented — a box that does nothing is worse
+                // than no box, so its field stays in the file until something reads it. Starting
+                // minimised and sound work now and get their own boxes below.
                 ui.horizontal(|ui| {
                     let supported = crate::platform::autostart::is_supported();
                     let on = app.autostart_state() == Some(true);
@@ -3381,6 +3381,21 @@ fn settings(ui: &mut Ui, app: &mut App) {
                     .changed()
                 {
                     dirty = true;
+                }
+                // Sound applies while the app runs: from the moment it is switched on, an
+                // outage or a recovery beeps. Where the system has no beep to make, the box
+                // sits untickable with the reason beside it — the same as autostart above.
+                let supported = crate::platform::sound::is_supported();
+                ui.add_enabled_ui(supported, |ui| {
+                    if ui
+                        .checkbox(&mut app.options.sound_alerts, lang.sound_checkbox())
+                        .changed()
+                    {
+                        dirty = true;
+                    }
+                });
+                if !supported {
+                    ui.label(RichText::new(lang.sound_unsupported()));
                 }
             });
 

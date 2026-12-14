@@ -14,4 +14,5 @@ pub mod autostart;
 pub mod folder;
 pub mod gateway;
 pub mod probe;
+pub mod sound;
 pub mod statedir;

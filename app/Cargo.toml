@@ -85,6 +85,17 @@ chrono = { version = "0.4", default-features = false, features = ["clock", "std"
 # build script insists), hence xdg-portal here and `default-features = false`.
 rfd = { version = "0.18.0", default-features = false, features = ["xdg-portal"] }
 
+[target.'cfg(windows)'.dependencies]
+# Der Pieston für Alarme: windows-sys macht kernel32s `Beep()` frei — kein Audio-Crate
+# nötig. Die Features schalten die Module frei, in denen `Beep` deklariert ist
+# (Win32::System::Diagnostics::Debug). Über windows-link ist die Funktion eine normale
+# `extern "system"`-Fn und wird ohne `unsafe` aufgerufen.
+windows-sys = { version = "0.61", features = [
+    "Win32_System",
+    "Win32_System_Diagnostics",
+    "Win32_System_Diagnostics_Debug",
+] }
+
 [target.'cfg(windows)'.build-dependencies]
 # Bettet assets/icon.ico als RT_GROUP_ICON in die EXE ein, damit der Explorer ein echtes
 # Datei-Symbol zeigt (nicht nur das Fenster- und Taskleisten-Symbol aus main.rs).

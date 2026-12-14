@@ -149,6 +149,9 @@ pub struct AppOptions {
     /// [`samples_for_horizon`]. That default is what makes a 24 h window possible at all: with
     /// a fixed cap of 2048 the day would be cut off after half an hour.
     pub max_samples: usize,
+    /// A short beep when a target goes down or comes back. It is the kernel's `Beep()`
+    /// on Windows and nothing elsewhere, where the switch is offered disabled and says
+    /// why. Missing in old files -> off, which is how it has always been.
     pub sound_alerts: bool,
     pub system_tray_icon: bool,
     pub autostart: bool,
@@ -1253,9 +1256,10 @@ impl App {
             t.last_rtt = r.rtt_ms;
 
             if is_ok(r.rtt_ms) {
-                // A recovery is always logged. It used to hang on `options.sound_alerts`, although
-                // that option switches nothing but a sound that does not exist — so the line was
-                // missing from the log without a visible reason.
+                // A recovery is always logged. It used to hang on `options.sound_alerts`,
+                // although that option only ever switched a sound that did not exist — so the
+                // line went missing without a visible reason. The log stays unconditional; the
+                // option now decides only whether a tone sounds.
                 if t.streak_bad > 0 {
                     act = Act::Recovery(i18n::fill(
                         lang.log_recovery_fmt(),
@@ -1280,6 +1284,10 @@ impl App {
                 }
             }
         }
+        // The tone belongs to the alert, not to the log line: an outage and the recovery
+        // after it both beep when the option is on. The check runs before the match
+        // because the arms move the text out of `act`.
+        let beep = self.options.sound_alerts && !matches!(act, Act::None);
         match act {
             Act::None => {}
             Act::Recovery(text) => self.push_log(t_secs, text, LogKind::Recovery),
@@ -1287,6 +1295,9 @@ impl App {
                 self.alert_count += 1;
                 self.push_log(t_secs, text, LogKind::Outage);
             }
+        }
+        if beep {
+            crate::platform::sound::play();
         }
     }
 

@@ -358,6 +358,10 @@ macro_rules! texts {
                             Hintergrund weiter. Wirkt ab dem nächsten Start." };
     (en tip_minimised) => { "The app begins minimised in the taskbar and keeps measuring in the \
                             background right away. Takes effect at the next start." };
+    (de sound_checkbox) => { "Ton bei Ausfall und Wiederherstellung" };
+    (en sound_checkbox) => { "Beep on outage and recovery" };
+    (de sound_unsupported) => { "Ton wird von diesem System nicht unterstützt" };
+    (en sound_unsupported) => { "This system does not support sound alerts" };
     (de export_csv) => { "CSV exportieren …" };
     (en export_csv) => { "Export CSV …" };
     (de tip_export_default) => { "Schreibt in den Ordner der gespeicherten Einstellungen" };
@@ -697,6 +701,8 @@ impl Lang {
         autostart_unsupported,
         minimised_checkbox,
         tip_minimised,
+        sound_checkbox,
+        sound_unsupported,
         export_csv,
         tip_export_default,
         save_as,
