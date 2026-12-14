@@ -577,6 +577,11 @@ pub struct App {
     /// compares `Memory::focused` against them (see `ui::NEW_HOST_ID_SALT`).
     pub new_target_ids: [egui::Id; 2],
     pub pan_offset_secs: f64,
+    /// The chart's clock while everything is stopped: the moment "stop all" was pressed. The
+    /// chart reads this instead of the live clock (see [`Self::chart_now`]), so the picture
+    /// holds its last measurement instead of scrolling left with a clock no samples arrive
+    /// on any more. `None` while measuring or never stopped.
+    pub frozen_at_secs: Option<f64>,
 
     // Log of notable events (outages, recoveries).
     pub log: Vec<LogEntry>,
@@ -1010,6 +1015,7 @@ impl App {
             hover_x: None,
             follow_live: true,
             pan_offset_secs: 0.0,
+            frozen_at_secs: None,
             log: Vec::new(),
             log_total: 0,
             log_only_outages: false,
@@ -1399,7 +1405,9 @@ impl App {
     /// an outage line: the message and the history it belongs to, in one place.
     pub fn jump_to_secs(&mut self, secs: f64) {
         let horizon = self.options.horizon_secs as f64;
-        let now = self.engine.elapsed_secs();
+        // The chart's own clock (see [`Self::chart_now`]): a jump centres on the window the
+        // chart shows, and after a stop that window's clock is the frozen one.
+        let now = self.chart_now();
         if !(secs.is_finite() && secs >= 0.0) {
             return;
         }
@@ -1410,14 +1418,14 @@ impl App {
 
     pub fn jump_to_next_outlier(&mut self) {
         let horizon = self.options.horizon_secs as f64;
-        let now = self.engine.elapsed_secs();
+        let now = self.chart_now();
         let t_max = now - self.pan_offset_secs;
         self.seek_outlier(now, horizon, t_max + 1.0, true);
     }
 
     pub fn jump_to_prev_outlier(&mut self) {
         let horizon = self.options.horizon_secs as f64;
-        let now = self.engine.elapsed_secs();
+        let now = self.chart_now();
         let t_min = now - self.pan_offset_secs - horizon;
         self.seek_outlier(now, horizon, t_min - 1.0, false);
     }
@@ -1504,6 +1512,8 @@ impl App {
     /// `start`, with the option to keep the status bar out of it. A programmatic start (a test, a headless run) is not
     /// something the user did and has nothing to report about it; the button in the top bar keeps saying what it always said.
     pub fn start_quiet(&mut self, quiet: bool) {
+        // Starting lifts the chart freeze: the clock runs again and the picture follows it.
+        self.frozen_at_secs = None;
         self.running = true;
         // Stagger the first probes so a big list doesn't fire all at once.
         let now = self.engine.elapsed_secs();
@@ -1524,10 +1534,27 @@ impl App {
 
     /// `stop`, with the option to keep the status bar out of it — same reason as [`Self::start_quiet`].
     pub fn stop_quiet(&mut self, quiet: bool) {
+        if self.running {
+            // Freeze the chart's clock at this moment: the picture holds its last measurement
+            // instead of scrolling left with a clock that no samples arrive on any more. A stop
+            // while already stopped leaves the freeze where it is, so a second press cannot
+            // nudge the picture forward.
+            self.frozen_at_secs = Some(self.engine.elapsed_secs());
+        }
         self.running = false;
         self.engine.stop_all();
         if !quiet {
             self.say(self.lang().msg_stopped_edit().to_string());
+        }
+    }
+
+    /// The clock the chart reads. While measuring, that is the live clock; after "stop all" it is
+    /// the moment the stop froze the chart at, so the picture keeps its last measurement instead
+    /// of scrolling left. Starting again lifts the freeze (see [`Self::start_quiet`]).
+    pub fn chart_now(&self) -> f64 {
+        match self.frozen_at_secs {
+            Some(t) if !self.running => t,
+            _ => self.engine.elapsed_secs(),
         }
     }
 
@@ -2644,7 +2671,7 @@ fn autostart_exists() -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{about_version, APP_VERSION, GIT_HASH};
+    use super::{about_version, App, AppOptions, APP_VERSION, GIT_HASH};
 
     /// The About line names the version and, when the build knows its commit, that commit too —
     /// and never a version with empty parentheses, which is a hole in the text, not an answer.
@@ -2664,5 +2691,61 @@ mod tests {
                 "known commit: spelled out in parentheses"
             );
         }
+    }
+
+    /// After "stop all" the chart's clock freezes: the picture keeps holding its last measurement
+    /// instead of scrolling left with a clock no samples arrive on any more. The engine clock
+    /// keeps running underneath, but the chart ignores it until the next start lifts the freeze.
+    /// A second stop must not nudge the frozen moment either.
+    #[test]
+    fn the_chart_clock_freezes_when_all_stop() {
+        let mut app = App::new(AppOptions::default(), Vec::new());
+        assert!(!app.running);
+        assert!(app.frozen_at_secs.is_none());
+
+        app.start_quiet(true);
+        assert!(app.running);
+        assert!(app.frozen_at_secs.is_none());
+        // While measuring, the chart rides the live clock: it reads the same clock the engine
+        // stamps samples with, so a reading taken now is at or past one taken just before.
+        let before = app.engine.elapsed_secs();
+        assert!(
+            app.chart_now() >= before,
+            "measuring: the chart rides the live clock"
+        );
+
+        app.stop_quiet(true);
+        assert!(!app.running);
+        let frozen = app.chart_now();
+        assert!(
+            app.frozen_at_secs.is_some(),
+            "stop must freeze the chart clock"
+        );
+
+        // The engine keeps ticking; the chart must hold its place.
+        std::thread::sleep(std::time::Duration::from_millis(80));
+        assert!(
+            app.engine.elapsed_secs() > frozen,
+            "the engine clock must have moved on while the chart is frozen"
+        );
+        assert!(
+            (app.chart_now() - frozen).abs() < 1e-12,
+            "the chart stays frozen after a stop"
+        );
+
+        // A second stop leaves the freeze where it is.
+        app.stop_quiet(true);
+        assert!(
+            (app.chart_now() - frozen).abs() < 1e-12,
+            "a repeated stop must not nudge the frozen moment"
+        );
+
+        // Starting again lifts the freeze: the chart runs with the live clock once more.
+        app.start_quiet(true);
+        assert!(app.frozen_at_secs.is_none());
+        assert!(
+            app.chart_now() > frozen,
+            "after a start the chart follows the live clock again"
+        );
     }
 }

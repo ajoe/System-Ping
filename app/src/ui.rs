@@ -1860,7 +1860,10 @@ fn chart(ui: &mut Ui, app: &mut App, shot_frame: bool) {
     let now = if shot_frame {
         crate::runtime::secs_since_start() - app.pan_offset_secs
     } else {
-        app.engine.elapsed_secs()
+        // The chart's own clock (see `App::chart_now`): live while measuring, and frozen at
+        // the moment of "stop all" — the picture then holds its last measurement instead of
+        // scrolling left with a clock no samples arrive on any more.
+        app.chart_now()
     };
     let horizon = app.options.horizon_secs as f64;
 
