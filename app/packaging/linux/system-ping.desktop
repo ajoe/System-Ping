@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=System Ping
+Comment=Reicht Ping-Antworten in ein Live-Diagramm.
+Exec=system-ping
+Icon=system-ping
+Terminal=false
+Categories=Network;Monitor;
+Keywords=ping;network;latency;diagram;
+StartupNotify=true

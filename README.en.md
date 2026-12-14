@@ -25,6 +25,10 @@ file for one system cannot be produced on another — for every tag: `v0.9.1` gi
 | `system-ping-<version>-macos-arm64.tar.gz` | the same program file without a bundle, for the command line (`--help`) |
 | `System-Ping-<version>-windows-x64.zip` | `System-Ping.exe` (file icon and version info inside the file) and `icon.ico` |
 | `system-ping-<version>-linux-x64.tar.gz` | the program file for the command line (x86_64) |
+| `System-Ping-<version>-windows-x64.exe` | Windows installer for the current user (no UAC): `%LOCALAPPDATA%\Programs\System-Ping` with a PATH entry and a Start menu shortcut; uninstall keeps the state files |
+| `system-ping_<version>-1_amd64.deb` | Debian/Ubuntu package with a `.desktop` entry and icon |
+| `system-ping-<version>.x86_64.rpm` | RPM package (Fedora, RHEL, openSUSE) with a `.desktop` entry and icon |
+| `System-Ping-<version>-macos-arm64.dmg` | macOS disc image with `System-Ping.app` |
 | `SHA256SUMS.txt` | checksums of every file |
 
 **macOS** files are ad-hoc signed rather than notarised by Apple, so a file downloaded from the net
@@ -36,13 +40,16 @@ from a browser download (`xattr -d com.apple.quarantine <file>`); files fetched 
 unaffected.
 
 **Windows** needs the Visual C++ runtime, which a current Windows has anyway; the `.exe` is portable
-and keeps its state folder next to itself.
+and keeps its state folder next to itself. The `.exe` installer sets up the same app for the current
+user — no UAC, folder in `%LOCALAPPDATA%\Programs\System-Ping` with a PATH entry and a Start menu
+shortcut — and keeps the state files on uninstall.
 
 **Linux** is built on Ubuntu 24.04 against the system libraries (X11 and Wayland bindings load at
 run time, OpenGL through EGL/GLX). A desktop install has those; otherwise
 `sudo apt install libegl1 libgl1 libx11-6 libxcursor1 libxi6 libxinerama1 libxrandr2
-libxkbcommon0 libxkbcommon-x11-0`. There is no `.desktop` file and no AppImage: make it executable
-and run it.
+libxkbcommon0 libxkbcommon-x11-0`. The `.deb` and the `.rpm` bring the `.desktop` entry and the
+icon along; the tar.gz is the bare command-line variant: make it executable and run it. There is no
+AppImage.
 
 None of this touches data: state and history stay in the system's state folder (see “State and
 files").
@@ -110,7 +117,7 @@ never asks which system it is on:
 | ping call | `ping -n 1 -w <ms>` | `ping -c 1 -W <s>` | `ping -c 1 -W <ms>` |
 | gateway guess | `route print`, else `ipconfig` | `ip route show`, else `netstat -rn` | `route -n get default`, else `netstat -rn` |
 | autostart | `HKCU\...\Run` | not offered | not offered |
-| file icon | embedded in the `.exe` | `.desktop` entry (not implemented) | `.icns` in a bundle (`app/macos/bundle.sh`) |
+| file icon | embedded in the `.exe` | `.desktop` entry in the `.deb`/`.rpm` | `.icns` in a bundle (`app/macos/bundle.sh`) |
 
 Missing features answer `false`/`None` instead of pretending: on Linux and macOS the autostart
 button in the top bar and the checkbox in the settings do not appear at all, and the settings screen
@@ -495,8 +502,10 @@ system-ping.exe --lang en --theme light --shot app\shots\en-chart.png chart
 
 * `app/` — the crate (sources in `app/src`, including `app/src/platform/` for everything
   OS-specific, GUI-free tests in `app/tests`, `build.rs` for the Windows resources, `macos/` for the
-  Mac bundle (`bundle.sh` and `Info.plist`), screenshots in `app/shots`)
+  Mac bundle (`bundle.sh` and `Info.plist`), `packaging/linux/` for the `.desktop` entry the Linux
+  packages ship, screenshots in `app/shots`)
 * `assets/` — `icon.ico` (file icon) and `icon.png` (window icon at runtime)
+* `installer/` — the NSIS script of the Windows installer
 * `.github/workflows/` — `ci.yml` (gates on Windows, Linux and macOS for every push; the Mac bundle
   as an artefact of the run) and
   `release.yml` (the release files for all three systems, built on a tag)

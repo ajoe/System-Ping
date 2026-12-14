@@ -25,6 +25,10 @@ Tag: `v0.9.1` ergibt die Dateien unten (`.github/workflows/release.yml`).
 | `system-ping-<version>-macos-arm64.tar.gz` | dieselbe Programmdatei ohne Bundle, für die Befehlszeile (`--help`) |
 | `System-Ping-<version>-windows-x64.zip` | `System-Ping.exe` (Datei-Symbol und Version stecken in der Datei) und `icon.ico` |
 | `system-ping-<version>-linux-x64.tar.gz` | die Programmdatei für die Befehlszeile (x86_64) |
+| `System-Ping-<version>-windows-x64.exe` | Windows-Installer für den aktuellen Benutzer (kein UAC): `%LOCALAPPDATA%\Programs\System-Ping` mit PATH-Eintrag und Startmenü-Knüpfung; der Uninstall behält die Zustandsdateien |
+| `system-ping_<version>-1_amd64.deb` | Debian-/Ubuntu-Paket mit `.desktop`-Eintrag und Symbol |
+| `system-ping-<version>.x86_64.rpm` | RPM-Paket (Fedora, RHEL, openSUSE) mit `.desktop`-Eintrag und Symbol |
+| `System-Ping-<version>-macos-arm64.dmg` | macOS-Disc-Image mit `System-Ping.app` |
 | `SHA256SUMS.txt` | Prüfsummen aller Dateien |
 
 **macOS** ist ad-hoc signiert, nicht von Apple notarisiert, und ein Download aus dem Netz bekommt
@@ -36,13 +40,16 @@ Programmdatei aus dem Browser gilt dasselbe (`xattr -d com.apple.quarantine <dat
 geladene Dateien sind nicht betroffen.
 
 **Windows** braucht die Visual-C++-Laufzeit, die ein aktuelles Windows ohnehin hat; die `.exe` liegt
-portabel, der Zustandsordner entsteht neben ihr.
+portabel, der Zustandsordner entsteht neben ihr. Der `.exe`-Installer richtet dieselbe App für den
+aktuellen Benutzer ein — kein UAC, Ordner in `%LOCALAPPDATA%\Programs\System-Ping` mit PATH-Eintrag
+und Startmenü-Knüpfung — und behält beim Uninstall die Zustandsdateien.
 
 **Linux** ist auf Ubuntu 24.04 gegen die Systembibliotheken gebaut (X11- und Wayland-Bindungen werden
 zur Laufzeit geladen, OpenGL über EGL/GLX). Auf einem Desktop sind die alle da; sonst hilft
 `sudo apt install libegl1 libgl1 libx11-6 libxcursor1 libxi6 libxinerama1 libxrandr2
-libxkbcommon0 libxkbcommon-x11-0`. Eine `.desktop`-Datei oder ein AppImage gibt es nicht:
-ausführbar machen und starten.
+libxkbcommon0 libxkbcommon-x11-0`. Das `.deb` und der `.rpm` bringen den `.desktop`-Eintrag und das
+Symbol gleich mit; die tar.gz-Datei ist die reine Befehlszeilen-Variante: ausführbar machen und
+starten. Ein AppImage gibt es nicht.
 
 Zustände und Historie bleiben bei alledem unangetastet: Bundle und Programmdatei benutzen den
 Zustandsordner des Systems (siehe „Zustand und Dateien").
@@ -111,7 +118,7 @@ Alles, was ein Betriebssystem anders macht, sitzt abgesondert in `app/src/platfo
 | Ping-Aufruf | `ping -n 1 -w <ms>` | `ping -c 1 -W <s>` | `ping -c 1 -W <ms>` |
 | Gateway erraten | `route print`, sonst `ipconfig` | `ip route show`, sonst `netstat -rn` | `route -n get default`, sonst `netstat -rn` |
 | Autostart | `HKCU\...\Run` | nicht angeboten | nicht angeboten |
-| Dateisymbol | in die `.exe` eingebettet | `.desktop`-Eintrag (nicht umgesetzt) | `.icns` im Bundle (`app/macos/bundle.sh`) |
+| Dateisymbol | in die `.exe` eingebettet | `.desktop`-Eintrag im `.deb`/`.rpm` | `.icns` im Bundle (`app/macos/bundle.sh`) |
 
 Fehlende Funktionen sagen `false`/`None` statt so zu tun, als gäbe es sie: Der Autostart-Knopf
 in der Kopfzeile und das Kontrollkästchen in den Einstellungen erscheinen auf Linux und macOS
@@ -516,8 +523,10 @@ system-ping.exe --lang en --theme light --shot app\shots\en-chart.png chart
 * `app/` — Crate (Quellcode in `app/src`, darunter `app/src/platform/` für alles
   Betriebssystem-spezifische, GUI-freie Tests in `app/tests`, `build.rs` für die
   Windows-Ressourcen, `macos/` für das Mac-Bündel (`bundle.sh` und `Info.plist`),
+  `packaging/linux/` für den `.desktop`-Eintrag der Linux-Pakete,
   Screenshots in `app/shots`)
 * `assets/` — `icon.ico` (Dateisymbol) und `icon.png` (Fenstersymbol zur Laufzeit)
+* `installer/` — das NSIS-Skript des Windows-Installers
 * `.github/workflows/` — `ci.yml` (die Gates bei jedem Push, auf Windows, Linux und macOS; das
   Mac-Bündel als Artefakt des Laufs und als Datei auf der `dev`-Pre-Release-Seite) und
   `release.yml` (die Release-Dateien für alle drei Systeme, gebaut auf einem Tag)

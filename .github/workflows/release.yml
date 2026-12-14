@@ -176,6 +176,62 @@ jobs:
           (cd dist && $sum * >SHA256SUMS-$a.txt)
           ls -l dist
 
+      # The portable files above are the command-line shapes; these are the native installers
+      # the README's download table promises — and they land in the same dist/ folder, so the
+      # upload below and the release pick them up without further plumbing.
+      #
+      # Windows: the NSIS action puts makensis and the EnVar plugin on the runner (EnVar is
+      # what lets the installer add its folder to the user's PATH). The script takes two
+      # defines — the version and a staging folder holding the exe and the icon — and writes
+      # the installer into that same folder.
+      #
+      # Linux: cargo-deb builds and packages the .deb itself; cargo-generate-rpm does not
+      # build, so the release binary is stripped first and packaged after. Both tools read
+      # the literal `target/release/` prefix in app/Cargo.toml and rewrite it to the real
+      # target directory (the metadata comment there explains why). The names are collected
+      # by glob instead of hardcoded, so the tools' naming stays nobody's problem.
+      #
+      # macOS: create-dmg takes the output file first and the source folder second; the
+      # staging folder holds only the .app bundle, so the image contains the bundle alone.
+      # --skip-jenkins keeps the Finder styling off — it needs a GUI this runner has not.
+      - name: Install NSIS (Windows)
+        if: matrix.name == 'windows-x64'
+        uses: repolevedavaj/install-nsis@v1.3.0
+        with:
+          nsis-version: '3.12'
+
+      - name: Native installers
+        run: |
+          v=${{ needs.version.outputs.version }}
+          a=${{ matrix.name }}
+          case "$a" in
+            linux-x64)
+              sudo apt-get update
+              sudo apt-get install -y dpkg-dev liblzma-dev
+              cargo install cargo-deb cargo-generate-rpm
+              cargo deb --target ${{ matrix.target }}
+              strip -s target/${{ matrix.target }}/release/system-ping
+              cargo generate-rpm --target ${{ matrix.target }}
+              find target -type f \( -name "system-ping_${v}-*.deb" -o -name "system-ping-${v}*.rpm" \) -exec cp {} dist/ \;
+              ;;
+            windows-x64)
+              s=$(cygpath -d "$(mktemp -d)")
+              cp target/${{ matrix.target }}/release/system-ping.exe "$s/system-ping.exe"
+              cp ../assets/icon.ico "$s/icon.ico"
+              makensis -DPRODUCT_VERSION="$v" -DSTAGING_DIR="$s" \
+                "$(cygpath -d ../installer/windows/system-ping.nsis)"
+              cp "$s/System-Ping-$v-windows-x64.exe" dist/
+              ;;
+            macos-arm64)
+              brew install create-dmg
+              s=$(mktemp -d)
+              cp -R target/macos/System-Ping.app "$s/"
+              create-dmg --volname "System Ping" --skip-jenkins \
+                "dist/System-Ping-$v-macos-arm64.dmg" "$s"
+              ;;
+          esac
+          ls -l dist
+
       - uses: actions/upload-artifact@v7
         with:
           name: assets-${{ matrix.name }}

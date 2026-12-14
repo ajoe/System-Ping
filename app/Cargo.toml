@@ -1,9 +1,46 @@
 [package]
 name = "system-ping"
-version = "0.9.4"
+version = "0.9.5"
 edition = "2021"
 description = "Reicht Ping-Antworten in ein Live-Diagramm."
 license = "MIT"
+repository = "https://github.com/ajoe/System-Ping"
+
+# --- Linux packaging metadata (cargo-deb / cargo-generate-rpm) ---
+#
+# Both tools read the literal `target/release/` prefix in the asset sources below and rewrite it
+# to the real --target directory (cross-compilation aware). The prefix is intentional — pointing
+# it at the cross-compiled path by hand would make the tools package stale files. Relative sources
+# (icon, .desktop) resolve against the crate directory (app/), so ../assets/… and
+# packaging/linux/… are the right spellings here.
+#
+# cargo-deb builds the binary itself and strips debug symbols by default; cargo-generate-rpm does
+# NOT build — the release workflow pre-builds and runs `strip -s` before invoking it.
+
+[package.metadata.deb]
+maintainer = "jochen <jochen@fluid8.de>"
+copyright = "2026, jochen <jochen@fluid8.de>"
+extended-description = """\
+Ein kleiner Netzwerk-Latenz-Monitor für Windows, Linux und macOS: mehrere Ziele im \
+Intervall anpingen, Verlauf pro Ziel behalten, Live-Diagramm, Statistik, Statusliste, \
+Alarme und CSV-Export."""
+section = "net"
+priority = "optional"
+depends = "$auto"
+assets = [
+    ["target/release/system-ping", "usr/bin/", "755"],
+    ["../assets/icon.png", "usr/share/icons/hicolor/256x256/apps/system-ping.png", "644"],
+    ["packaging/linux/system-ping.desktop", "usr/share/applications/system-ping.desktop", "644"],
+]
+
+[package.metadata.generate-rpm]
+url = "https://github.com/ajoe/System-Ping"
+require-sh = false
+assets = [
+    { source = "target/release/system-ping", dest = "/usr/bin/system-ping", mode = "755" },
+    { source = "../assets/icon.png", dest = "/usr/share/icons/hicolor/256x256/apps/system-ping.png", mode = "644" },
+    { source = "packaging/linux/system-ping.desktop", dest = "/usr/share/applications/system-ping.desktop", mode = "644" },
+]
 
 [dependencies]
 # GUI: eframe/egui (glow-Backend, eigene Software-Rasterung fuer Screenshots).

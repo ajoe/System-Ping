@@ -1,0 +1,118 @@
+; System-Ping Windows-Installer (NSIS 3)
+;
+; Per-User-Installation nach %LOCALAPPDATA%\Programs\System-Ping,
+; keine UAC (RequestExecutionLevel user), keine Dialogseiten ausser
+; der Fortschrittsseite -> schnelle Installation.
+;
+; Der Installationsordner ist zugleich die State-Dir-Quelle der App
+; (Windows-State-Verzeichnis = Exe-Verzeichnis, siehe statedir.rs),
+; also user-writable by design. Der Uninstaller loescht nur die
+; Programmdateien, den Shortcut, den Registry-Eintrag und den PATH
+; Eintrag - benutzereigene Dateien im Installationsordner bleiben
+; erhalten (RMDir ohne /r entfernt das Verzeichnis nur wenn leer).
+;
+; Build (vom Repo-Root, nach Release-Build der App):
+;   mkdir <staging>; copy exe als system-ping.exe, icon.ico als icon.ico
+;   makensis /DPRODUCT_VERSION=<x.y.z> /DSTAGING_DIR=<staging> ^
+;            installer\windows\system-ping.nsis
+;
+; Output: <staging>\System-Ping-<version>-windows-x64.exe
+
+!ifndef PRODUCT_VERSION
+  !error "PRODUCT_VERSION ist nicht definiert"
+!endif
+!ifndef STAGING_DIR
+  !error "STAGING_DIR ist nicht definiert"
+!endif
+
+Unicode true
+RequestExecutionLevel user
+
+Name "System Ping"
+Caption "System Ping Setup"
+OutFile "${STAGING_DIR}\System-Ping-${PRODUCT_VERSION}-windows-x64.exe"
+Icon "${STAGING_DIR}\icon.ico"
+
+!include LogicLib.nsh
+!include WinMessages.nsh
+
+!define SMTO_ABORTIFHUNG 0x0002
+
+!define INSTALL_DIR "$LOCALAPPDATA\Programs\System-Ping"
+!define REG_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\System-Ping"
+
+; Makro statt Function: im Uninstall-Section ist ein Call auf eine
+; Funktion ohne "un."-Prefix nicht erlaubt, ein Makro expandiert
+; inline in beide Sections.
+!macro BroadcastEnvChange
+  ; WM_SETTINGCHANGE an alle Fenster, damit Explorer/.NET die
+  ; Aenderung uebernimmt (Timeout, haengt nicht an einem Fenster).
+  System::Call "user32::SendMessageTimeoutW(p ${HWND_BROADCAST}, i ${WM_SETTINGCHANGE}, t 'Environment', i 0, i ${SMTO_ABORTIFHUNG}, i 500, *i .R0)"
+!macroend
+
+Page instfiles
+
+SetOverwrite on
+
+Section Install
+  ; --- Dateien ---
+  SetOutPath "${INSTALL_DIR}"
+  File "${STAGING_DIR}\system-ping.exe"
+  File "${STAGING_DIR}\icon.ico"
+  WriteUninstaller "${INSTALL_DIR}\Uninstall.exe"
+
+  ; --- Startmenue-Verknuepfung ---
+  CreateShortCut "$SMPROGRAMS\System-Ping.lnk" "${INSTALL_DIR}\system-ping.exe" "" "${INSTALL_DIR}\icon.ico" 0
+
+  ; --- Registry: Eintrag in "Apps & Features" (HKCU, kein Admin noetig) ---
+  WriteRegStr HKCU "${REG_KEY}" "DisplayName" "System Ping"
+  WriteRegStr HKCU "${REG_KEY}" "DisplayVersion" "${PRODUCT_VERSION}"
+  WriteRegStr HKCU "${REG_KEY}" "DisplayIcon" "${INSTALL_DIR}\icon.ico"
+  WriteRegStr HKCU "${REG_KEY}" "InstallLocation" "${INSTALL_DIR}"
+  WriteRegStr HKCU "${REG_KEY}" "UninstallString" "$\"${INSTALL_DIR}\Uninstall.exe$\""
+  WriteRegStr HKCU "${REG_KEY}" "QuietUninstallString" "$\"${INSTALL_DIR}\Uninstall.exe$\" /S"
+  WriteRegDWORD HKCU "${REG_KEY}" "NoModify" 1
+  WriteRegDWORD HKCU "${REG_KEY}" "NoRepair" 1
+
+  ; --- Installationsordner in den Benutzer-PATH aufnehmen ---
+  ; Das EnVar-Plugin schreibt die Registry direkt in C und umgeht damit
+  ; das harte NSIS-1024-Zeichen-Limit: ein langes Benutzer-PATH durch
+  ; ReadRegStr/WriteRegStr zu fuehren wuerde es truncieren und die
+  ; Umgebungsvariable des Nutzers beschaedigen. AddValueEx haengt den
+  ; Ordner als REG_EXPAND_SZ an und ist idempotent - ist der Eintrag
+  ; bereits vorhanden, liefert es SUCCESS zurueck (kein Duplikat).
+  ; Fehlercodes: 0=SUCCESS, 1=NOREAD, 2=NOVARIABLE, 3=NOVALUE, 4=NOWRITE.
+  EnVar::SetHKCU
+  EnVar::AddValueEx "Path" "${INSTALL_DIR}"
+  Pop $0
+  ${If} $0 != 0
+    DetailPrint "Warnung: Der Installationsordner konnte nicht zum PATH hinzugefuegt werden (EnVar-Fehler $0)"
+  ${EndIf}
+  !insertmacro BroadcastEnvChange
+SectionEnd
+
+Section Uninstall
+  ; --- Shortcut ---
+  Delete "$SMPROGRAMS\System-Ping.lnk"
+
+  ; --- Programmdateien (nicht die Benutzerdateien im Ordner) ---
+  Delete "${INSTALL_DIR}\system-ping.exe"
+  Delete "${INSTALL_DIR}\icon.ico"
+  Delete "${INSTALL_DIR}\Uninstall.exe"
+  RMDir "${INSTALL_DIR}"                              ; nur wenn leer
+
+  ; --- Registry ---
+  DeleteRegKey HKCU "${REG_KEY}"
+
+  ; --- PATH-Eintrag entfernen ---
+  ; EnVar::DeleteValue entfernt alle Vorkommen des Ordners aus dem
+  ; Benutzer-PATH (rekursiv, in C) - kein Einlesen in einen NSIS-String,
+  ; das 1024-Zeichen-Limit ist also irrelevant. Ist der Eintrag nicht
+  ; (mehr) vorhanden, liefert das Plugin NOVALUE/NOVARIABLE zurueck;
+  ; das ist beim Uninstall der Normalfall und kein Fehler, daher wird
+  ; der Rueckgabewert nur verworfen (Stack-Balance) und nicht checked.
+  EnVar::SetHKCU
+  EnVar::DeleteValue "Path" "${INSTALL_DIR}"
+  Pop $0
+  !insertmacro BroadcastEnvChange
+SectionEnd
