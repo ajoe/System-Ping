@@ -25,10 +25,11 @@ jobs:
       matrix:
         include:
           - os: ubuntu-latest
-            # The system libraries eframe binds against, same list as in the README — plus the two
-            # runtime packages that only show up when a window is actually painted: without
-            # libxkbcommon-x11 winit stops at "Library libxkbcommon-x11.so could not be loaded",
-            # which the compile and the headless tests never notice.
+            # The system libraries eframe binds against, same list as in docs/DEVELOPMENT.md and
+            # docs/DEVELOPMENT.en.md — plus the two runtime packages that only show up when a
+            # window is actually painted: without libxkbcommon-x11 winit stops at "Library
+            # libxkbcommon-x11.so could not be loaded", which the compile and the headless tests
+            # never notice.
             apt: >-
               pkg-config libgl1-mesa-dev libx11-dev libxcursor-dev libxi-dev libxinerama-dev
               libxrandr-dev libwayland-dev libxkbcommon-dev libxkbcommon-x11-0 libgl1-mesa-dri

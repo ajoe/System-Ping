@@ -62,10 +62,11 @@ jobs:
           - os: ubuntu-latest
             name: linux-x64
             target: x86_64-unknown-linux-gnu
-            # Same list as in the README's build section — eframe binds these directly — plus the
-            # run-time libraries the `--shot` below needs to paint on a machine with no desktop:
-            # winit stops without libxkbcommon-x11, and glow needs an EGL software renderer. Both
-            # are libraries, not headers, so the compile never notices them.
+            # Same list as in docs/DEVELOPMENT.md and docs/DEVELOPMENT.en.md — eframe binds these
+            # directly — plus the run-time libraries the `--shot` below needs to paint on a
+            # machine with no desktop: winit stops without libxkbcommon-x11, and glow needs an
+            # EGL software renderer. Both are libraries, not headers, so the compile never
+            # notices them.
             apt: >-
               pkg-config libgl1-mesa-dev libx11-dev libxcursor-dev libxi-dev libxinerama-dev
               libxrandr-dev libwayland-dev libxkbcommon-dev libxkbcommon-x11-0 libgl1-mesa-dri
